@@ -1,0 +1,1352 @@
+/* ==========================================================================
+   GiftCardComposer — Studio UI + 3D Fold Preview + 1:1 Print Styles
+   ========================================================================== */
+
+:root {
+  --ui-bg: #0b0f17;
+  --ui-surface: #131926;
+  --ui-surface-2: #1b2334;
+  --ui-border: #2a3449;
+  --ui-text: #f1f5f9;
+  --ui-muted: #94a3b8;
+  --ui-accent: #5b8cff;
+  --ui-accent-2: #8b5cf6;
+  --ui-accent-hover: #4778f0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  min-height: 100vh;
+}
+
+/* Header */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 22px;
+  background: linear-gradient(90deg, #131926 0%, #161d2e 100%);
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.brand-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  border: 4px solid var(--ui-accent);
+  transform: rotate(-14deg);
+  position: relative;
+  flex-shrink: 0;
+  box-shadow: 0 0 18px rgba(91, 140, 255, 0.35);
+}
+
+.brand-mark::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  background: linear-gradient(135deg, #fff, #cbd5e1);
+  border-radius: 2px;
+}
+
+.brand-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.pill-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(91, 140, 255, 0.16);
+  color: #93c5fd;
+  border: 1px solid rgba(91, 140, 255, 0.35);
+}
+
+.brand p {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: var(--ui-muted);
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Buttons */
+.btn {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 8px 15px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-sm {
+  padding: 6px 10px;
+  font-size: 0.78rem;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--ui-accent), var(--ui-accent-2));
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(91, 140, 255, 0.3);
+}
+
+.btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.btn-secondary {
+  background: var(--ui-surface-2);
+  color: var(--ui-text);
+  border-color: var(--ui-border);
+}
+
+.btn-secondary:hover {
+  border-color: var(--ui-accent);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--ui-muted);
+  border-color: var(--ui-border);
+}
+
+.btn-ghost:hover {
+  color: var(--ui-text);
+  border-color: var(--ui-muted);
+}
+
+/* Main Workspace */
+.workspace {
+  display: grid;
+  grid-template-columns: 405px 1fr;
+  min-height: calc(100vh - 64px);
+}
+
+/* Sidebar */
+.editor-sidebar {
+  background: var(--ui-surface);
+  border-right: 1px solid var(--ui-border);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 64px);
+}
+
+.sidebar-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--ui-border);
+  background: rgba(11, 15, 23, 0.45);
+}
+
+.sidebar-tab {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ui-muted);
+  padding: 8px 6px;
+  border-radius: 7px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sidebar-tab.active {
+  background: var(--ui-surface-2);
+  color: var(--ui-text);
+  border-color: var(--ui-accent);
+}
+
+.sidebar-pane {
+  padding: 16px;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.is-hidden-pane {
+  display: none !important;
+}
+
+.control-group h2 {
+  margin: 0 0 10px;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--ui-muted);
+}
+
+.fold-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.fold-card-btn {
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1.5px solid var(--ui-border);
+  background: var(--ui-surface-2);
+  color: var(--ui-text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.fold-card-btn:hover {
+  border-color: #64748b;
+}
+
+.fold-card-btn.is-selected {
+  border-color: var(--ui-accent);
+  background: rgba(91, 140, 255, 0.14);
+}
+
+.fold-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+.fold-card-top strong {
+  font-size: 0.86rem;
+}
+
+.fold-mini-badge {
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(139, 92, 246, 0.2);
+  color: #c4b5fd;
+}
+
+.fold-card-btn span.fold-desc {
+  display: block;
+  font-size: 0.73rem;
+  color: var(--ui-muted);
+  line-height: 1.3;
+}
+
+.theme-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.theme-card-btn {
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 1.5px solid var(--ui-border);
+  background: var(--ui-surface-2);
+  color: var(--ui-text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.theme-card-btn:hover {
+  border-color: #64748b;
+}
+
+.theme-card-btn.is-selected {
+  border-color: var(--ui-accent);
+  background: rgba(91, 140, 255, 0.15);
+}
+
+.theme-card-btn strong {
+  display: block;
+  font-size: 0.82rem;
+  margin-bottom: 2px;
+}
+
+.theme-card-btn span {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--ui-muted);
+  line-height: 1.25;
+}
+
+.field-row {
+  margin-bottom: 11px;
+}
+
+.field-row.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.field-label {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  margin-bottom: 5px;
+}
+
+input[type='text'],
+textarea,
+select {
+  width: 100%;
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  border: 1px solid var(--ui-border);
+  border-radius: 7px;
+  padding: 8px 10px;
+  font-size: 0.86rem;
+  font-family: inherit;
+}
+
+input[type='text']:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--ui-accent);
+}
+
+.code-input {
+  font-family: 'Consolas', 'Courier New', monospace !important;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.79rem;
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+
+.swatch-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.12s ease;
+}
+
+.swatch-btn:hover {
+  transform: scale(1.1);
+}
+
+.swatch-btn.is-selected {
+  border-color: var(--ui-accent);
+  box-shadow: 0 0 0 2px var(--ui-surface), 0 0 0 4px var(--ui-accent);
+}
+
+.custom-color-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--ui-muted);
+}
+
+.custom-color-row input[type='color'] {
+  width: 30px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.mono-tag {
+  font-family: 'Consolas', monospace;
+  font-size: 0.75rem;
+  background: var(--ui-bg);
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--ui-border);
+}
+
+.contrast-banner {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #fde68a;
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.duplex-box {
+  background: rgba(91, 140, 255, 0.06);
+  border: 1px solid rgba(91, 140, 255, 0.25);
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.nudge-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--ui-bg);
+  padding: 9px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--ui-border);
+}
+
+.nudge-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.76rem;
+  color: var(--ui-muted);
+}
+
+.nudge-row input[type='range'] {
+  width: 100%;
+  accent-color: var(--ui-accent);
+}
+
+.manual-duplex-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.tiny-hint {
+  margin: 7px 0 0;
+  font-size: 0.72rem;
+  color: var(--ui-muted);
+  line-height: 1.35;
+}
+
+/* Preview Area */
+.preview-area {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 20px;
+  gap: 12px;
+  overflow: hidden;
+  background: radial-gradient(circle at top, #1a2234 0%, #0b0f17 72%);
+}
+
+.preview-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.view-tabs,
+.sheet-page-switcher {
+  display: inline-flex;
+  background: var(--ui-surface);
+  padding: 4px;
+  border-radius: 9px;
+  border: 1px solid var(--ui-border);
+}
+
+.tab-btn {
+  border: none;
+  background: transparent;
+  color: var(--ui-muted);
+  padding: 6px 13px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab-btn.active {
+  background: var(--ui-accent);
+  color: #fff;
+}
+
+.fold-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.slider-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.79rem;
+  color: var(--ui-muted);
+}
+
+.slider-wrap input[type='range'] {
+  width: 145px;
+  accent-color: var(--ui-accent);
+}
+
+.fold-steps-bar {
+  font-size: 0.77rem;
+  color: #cbd5e1;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-radius: 9px;
+  padding: 10px 14px;
+  line-height: 1.45;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+
+.fold-steps-bar strong {
+  color: #93c5fd;
+}
+
+.is-hidden-screen {
+  display: none !important;
+}
+
+/* ==========================================================================
+   3D Interactive Fold Preview (Z-Fold, Gate-Fold, Tri-Fold, Origami)
+   ========================================================================== */
+.fold3d-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 430px;
+}
+
+.fold3d-mount {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1600px;
+  padding: 14px 0;
+}
+
+.fold3d-scene {
+  --panel-w: 222px;
+  --panel-h: 352px;
+  width: var(--panel-w);
+  height: var(--panel-h);
+  position: relative;
+  transform-style: preserve-3d;
+}
+
+.fold3d-gate {
+  --panel-w: 320px;
+  --panel-h: 342px;
+}
+
+.fold3d-rig {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.08s linear;
+}
+
+.fold3d-wing {
+  position: absolute;
+  top: 0;
+  width: var(--panel-w);
+  height: var(--panel-h);
+  transform-style: preserve-3d;
+  transition: transform 0.08s linear;
+}
+
+.fold3d-gate-wing {
+  width: 50%;
+}
+
+.fold3d-center {
+  left: 0;
+}
+
+.fold3d-left {
+  right: 100%;
+  transform-origin: right center;
+}
+
+.fold3d-right {
+  left: 100%;
+  transform-origin: left center;
+}
+
+.fold3d-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background-color: var(--paper-color, #b8bcc2);
+  background-image: radial-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 0);
+  background-size: 6px 6px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14), 0 12px 30px rgba(0, 0, 0, 0.36);
+  overflow: hidden;
+}
+
+.fold3d-back {
+  transform: rotateY(180deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.paper-back-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: rgba(0, 0, 0, 0.35);
+  border: 1px dashed rgba(0, 0, 0, 0.2);
+  padding: 6px 10px;
+  border-radius: 4px;
+  text-align: center;
+  max-width: 82%;
+}
+
+/* Scale typography proportionally inside 3D stage */
+.fold3d-face .card-panel {
+  width: 100% !important;
+  height: 100%;
+  padding: 13px;
+}
+
+.fold3d-face .panel-inner {
+  padding: 13px 11px;
+}
+
+.fold3d-face .cover-headline {
+  font-size: 19px;
+}
+
+.fold3d-face .code-value {
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+.fold3d-face .msg-body {
+  font-size: 10.5px;
+}
+
+/* Origami 3D Preview */
+.fold3d-origami-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.origami-preview-box {
+  width: 390px;
+  height: 390px;
+  background-color: var(--paper-color, #b8bcc2);
+  background-image: radial-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 0);
+  background-size: 6px 6px;
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.45);
+  position: relative;
+  transition: transform 0.25s ease;
+}
+
+.origami-preview-box .origami-square {
+  width: 100%;
+  height: 100%;
+  font-size: 10px;
+}
+
+/* ==========================================================================
+   Flat Sheet Stage (Screen)
+   ========================================================================== */
+.print-stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  padding: 8px;
+}
+
+.sheet-scale-wrap {
+  transform-origin: top center;
+}
+
+/* ==========================================================================
+   Printable Sheet & Card Panels (Exact Physical Millimeters!)
+   ========================================================================== */
+.print-sheet {
+  position: relative;
+  overflow: hidden;
+  color: var(--theme-ink);
+  font-family: var(--theme-font);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
+  border-radius: 2px;
+}
+
+.print-sheet.is-hidden-sheet-screen {
+  display: none;
+}
+
+.paper-sim-bg {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(0, 0, 0, 0.035) 1px, transparent 0);
+  background-size: 2mm 2mm;
+  z-index: 0;
+}
+
+.card-strip {
+  position: absolute;
+  display: flex;
+  z-index: 2;
+  mix-blend-mode: multiply;
+}
+
+.card-panel {
+  width: 85mm;
+  height: 135mm;
+  padding: 5.5mm;
+  color: var(--theme-ink);
+  font-family: var(--theme-font);
+  position: relative;
+  flex-shrink: 0;
+}
+
+.panel-inner {
+  width: 100%;
+  height: 100%;
+  padding: 6mm 5.5mm;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  position: relative;
+}
+
+/* Border styles */
+.border-blocky .panel-inner {
+  border: 2.2pt solid var(--theme-border);
+  box-shadow: inset 0 0 0 2.5pt transparent, inset 0 0 0 3.5pt var(--theme-border);
+}
+
+.border-festive .panel-inner {
+  border: 1.8pt solid var(--theme-border);
+  outline: 1pt dashed var(--theme-accent);
+  outline-offset: -3.5mm;
+}
+
+.border-pixel .panel-inner {
+  border: 2.4pt dashed var(--theme-border);
+}
+
+.border-double .panel-inner {
+  border: 1.5pt solid var(--theme-border);
+  outline: 0.9pt solid var(--theme-border);
+  outline-offset: -2.2mm;
+}
+
+.border-dashed-frame .panel-inner {
+  border: 2pt solid var(--theme-border);
+  border-radius: 4mm;
+}
+
+.mode-ink-saver .panel-inner {
+  border-width: 1.2pt !important;
+  box-shadow: none !important;
+}
+
+.fold-crease {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 0.35pt dotted rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* Typography & Elements */
+.cover-top-tag,
+.panel-kicker {
+  font-size: 7.5pt;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  padding: 1.4mm 3.2mm;
+  border: 1.2pt solid var(--theme-border);
+  color: var(--theme-ink);
+}
+
+.cover-art-wrap {
+  width: 100%;
+  max-width: 56mm;
+  margin: 1mm 0;
+}
+
+.theme-art {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.cover-headline {
+  margin: 0;
+  font-family: var(--theme-display-font);
+  font-size: 18.5pt;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  color: var(--theme-ink);
+  word-break: break-word;
+}
+
+.cover-subheadline {
+  margin: 1.5mm 0 0;
+  font-size: 8.8pt;
+  color: var(--theme-muted);
+  line-height: 1.3;
+}
+
+.cover-recipient,
+.msg-sender {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8mm;
+  margin-top: 1.5mm;
+}
+
+.label-small {
+  font-size: 6.5pt;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--theme-muted);
+}
+
+.cover-recipient strong,
+.msg-sender strong {
+  font-size: 11.5pt;
+  font-weight: 800;
+  color: var(--theme-ink);
+}
+
+.cover-unfold-cue {
+  font-size: 7pt;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--theme-accent);
+  margin-top: 1.5mm;
+}
+
+.theme-divider {
+  width: 100%;
+  max-width: 54mm;
+  height: auto;
+  display: block;
+}
+
+.msg-body-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  padding: 2mm 1mm;
+}
+
+.msg-greeting-to {
+  font-size: 10.8pt;
+  font-weight: 800;
+  margin-bottom: 2.5mm;
+  color: var(--theme-ink);
+}
+
+.msg-body {
+  margin: 0;
+  font-size: 9.5pt;
+  line-height: 1.48;
+  color: var(--theme-ink);
+  word-break: break-word;
+}
+
+.code-emblem-wrap {
+  width: 16mm;
+  height: 16mm;
+}
+
+.theme-emblem {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.code-badge {
+  font-size: 8.2pt;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--theme-accent);
+}
+
+.code-vault {
+  width: 100%;
+  border: 2pt solid var(--theme-border);
+  background: var(--theme-accent-soft);
+  padding: 3.8mm 2.5mm;
+  border-radius: 2mm;
+}
+
+/* Scratch-off sticker box (sized cleanly for standard 25mm x 50mm stickers) */
+.code-vault.scratch-box {
+  border-style: dashed;
+  min-height: 25mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.scratch-hint {
+  margin-top: 1.2mm;
+  font-size: 5.6pt;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--theme-muted);
+}
+
+.code-vault-label {
+  font-size: 6.5pt;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: var(--theme-muted);
+  margin-bottom: 1.5mm;
+}
+
+.code-value {
+  font-family: 'Consolas', 'DejaVu Sans Mono', 'Courier New', monospace;
+  font-size: 13pt;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  color: var(--theme-ink);
+  word-break: break-all;
+  line-height: 1.2;
+}
+
+.code-redeem-hint {
+  font-size: 8pt;
+  font-weight: 700;
+  color: var(--theme-ink);
+  line-height: 1.35;
+}
+
+.code-footer-note {
+  font-size: 6.6pt;
+  color: var(--theme-muted);
+  letter-spacing: 0.04em;
+}
+
+/* Gate-Fold Door Styling */
+.gate-door-title {
+  font-family: var(--theme-display-font);
+  font-size: 13.5pt;
+  line-height: 1.1;
+  color: var(--theme-ink);
+  word-break: break-word;
+}
+
+.gate-door-sub {
+  font-size: 8pt;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--theme-muted);
+  text-transform: uppercase;
+}
+
+.gate-center-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2mm 4mm;
+}
+
+/* Duplex Back Pattern Panel */
+.panel-duplex-back .panel-inner {
+  justify-content: center;
+  gap: 6mm;
+  overflow: hidden;
+}
+
+.duplex-pattern-grid {
+  position: absolute;
+  inset: 3mm;
+  background-image: radial-gradient(var(--theme-border) 0.7pt, transparent 0.7pt);
+  background-size: 5mm 5mm;
+  opacity: 0.22;
+  pointer-events: none;
+}
+
+.duplex-colophon {
+  font-size: 7pt;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--theme-muted);
+  position: relative;
+}
+
+/* ==========================================================================
+   Origami Diamond Envelope (168 × 168 mm Square)
+   ========================================================================== */
+.origami-square {
+  width: 168mm;
+  height: 168mm;
+  position: relative;
+  border: 1.4pt solid var(--theme-border);
+  color: var(--theme-ink);
+  font-family: var(--theme-font);
+}
+
+.origami-creases {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.origami-flap {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 1mm;
+  padding: 2mm;
+}
+
+.flap-top {
+  top: 3mm;
+  left: 50%;
+  transform: translateX(-50%) rotate(180deg);
+  width: 68mm;
+}
+
+.flap-bottom {
+  bottom: 3mm;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 68mm;
+}
+
+.flap-left {
+  left: 2mm;
+  top: 50%;
+  transform: translateY(-50%) rotate(90deg);
+  width: 54mm;
+}
+
+.flap-right {
+  right: 2mm;
+  top: 50%;
+  transform: translateY(-50%) rotate(-90deg);
+  width: 54mm;
+}
+
+.origami-step-pill {
+  font-size: 6pt;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  padding: 0.8mm 2.2mm;
+  border: 1pt solid var(--theme-border);
+  text-transform: uppercase;
+}
+
+.origami-flap-title {
+  font-family: var(--theme-display-font);
+  font-size: 12pt;
+  line-height: 1.1;
+}
+
+.origami-flap-sub {
+  font-size: 7.2pt;
+  font-weight: 700;
+  color: var(--theme-muted);
+}
+
+.origami-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 62mm;
+  max-width: 56%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2mm;
+}
+
+.origami-center-emblem {
+  width: 11mm;
+  height: 11mm;
+}
+
+.origami-greeting {
+  margin: 0;
+  font-size: 7.4pt;
+  line-height: 1.32;
+}
+
+.origami-center .code-vault {
+  padding: 2.2mm 2mm;
+}
+
+.origami-center .code-value {
+  font-size: 10pt;
+}
+
+.origami-back-outer {
+  width: 100%;
+  height: 100%;
+  padding: 18mm;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5mm;
+  text-align: center;
+}
+
+/* ==========================================================================
+   Outer Trim-Margin Crop Marks, Fold Labels & 50mm Calibration Ruler
+   ========================================================================== */
+.print-guides {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  color: #111;
+}
+
+.crop-mark {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.crop-mark::before,
+.crop-mark::after {
+  content: '';
+  position: absolute;
+  background: #111;
+}
+
+.crop-tl::before { width: 7mm; height: 0.35mm; left: -9mm; top: 0; }
+.crop-tl::after  { width: 0.35mm; height: 7mm; left: 0; top: -9mm; }
+.crop-tr::before { width: 7mm; height: 0.35mm; left: 2mm; top: 0; }
+.crop-tr::after  { width: 0.35mm; height: 7mm; left: 0; top: -9mm; }
+.crop-bl::before { width: 7mm; height: 0.35mm; left: -9mm; top: 0; }
+.crop-bl::after  { width: 0.35mm; height: 7mm; left: 0; top: 2mm; }
+.crop-br::before { width: 7mm; height: 0.35mm; left: 2mm; top: 0; }
+.crop-br::after  { width: 0.35mm; height: 7mm; left: 0; top: 2mm; }
+
+.fold-tag {
+  position: absolute;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 6.4pt;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #111;
+  white-space: nowrap;
+}
+
+.fold-tick {
+  display: block;
+  width: 0;
+  height: 4.5mm;
+  border-left: 0.4mm dashed #111;
+  margin: 0.7mm 0;
+}
+
+.scale-ruler {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8mm;
+  font-size: 5.8pt;
+  font-weight: 700;
+  color: #111;
+}
+
+.ruler-bar {
+  width: 50mm;
+  height: 2.2mm;
+  border-left: 0.45mm solid #111;
+  border-right: 0.45mm solid #111;
+  border-bottom: 0.45mm solid #111;
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0,
+    transparent 9.6mm,
+    #111 9.6mm,
+    #111 10mm
+  );
+}
+
+.sheet-legend {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 6.8pt;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #111;
+}
+
+/* Responsive */
+@media (max-width: 980px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+  .editor-sidebar {
+    max-height: none;
+    border-right: none;
+    border-bottom: 1px solid var(--ui-border);
+  }
+}
+
+/* ==========================================================================
+   PRINT MEDIA — 1:1 Physical Output + Single-Page Manual Duplex Support
+   ========================================================================== */
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html,
+  body {
+    background: transparent !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    height: auto !important;
+  }
+
+  .app-header,
+  .editor-sidebar,
+  .preview-toolbar,
+  .fold3d-stage,
+  .fold-steps-bar {
+    display: none !important;
+  }
+
+  .workspace,
+  .preview-area,
+  .print-stage {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    overflow: visible !important;
+    min-height: 0 !important;
+  }
+
+  .print-stage.is-hidden-screen {
+    display: block !important;
+  }
+
+  .sheet-scale-wrap {
+    transform: none !important;
+    height: auto !important;
+  }
+
+  .print-sheet {
+    display: block !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+    page-break-after: always;
+    break-after: page;
+  }
+
+  .print-sheet:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+
+  /* Manual duplex single-page print filters */
+  body.print-only-page-1 .print-sheet[data-page-number='2'] {
+    display: none !important;
+  }
+
+  body.print-only-page-2 .print-sheet[data-page-number='1'] {
+    display: none !important;
+  }
+
+  /* NEVER print the simulated paper color onto real cardstock */
+  .paper-sim-bg {
+    display: none !important;
+  }
+
+  .card-strip {
+    mix-blend-mode: normal !important;
+  }
+}

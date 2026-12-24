@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GiftCardComposer — Free Printable Foldable Gift Card Maker</title>
+  <meta name="description" content="Design, 3D-preview, and print foldable gift cards (Z-Fold, Gate-Fold, C-Fold, Origami Diamond) on grey or colored cardstock. 100% free, private, offline, and laser-printer friendly.">
+  <link rel="stylesheet" href="styles.css">
+  <style id="dynamicPageStyle">@page { size: A4 landscape; margin: 0; }</style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div>
+        <div class="brand-title-row">
+          <h1>GiftCardComposer</h1>
+          <span class="pill-badge">100% Free &bull; Private &bull; Zero Cloud</span>
+        </div>
+        <p>Foldable printable gift cards for home laser &amp; inkjet printers — colored cardstock &amp; duplex ready</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <a href="https://github.com/vespassassina/GiftCardComposer" target="_blank" rel="noopener" class="btn btn-ghost">GitHub</a>
+      <button type="button" id="btnReset" class="btn btn-ghost">Reset</button>
+      <button type="button" id="btnPrint" class="btn btn-primary">Print Card</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Sidebar: Organized Tabbed Studio Controls -->
+    <aside class="editor-sidebar" aria-label="Card customization controls">
+      <nav class="sidebar-tabs" role="tablist" aria-label="Editor sections">
+        <button type="button" class="sidebar-tab active" data-section="design" role="tab" aria-selected="true">1. Style</button>
+        <button type="button" class="sidebar-tab" data-section="content" role="tab" aria-selected="false">2. Content</button>
+        <button type="button" class="sidebar-tab" data-section="print" role="tab" aria-selected="false">3. Paper &amp; Duplex</button>
+      </nav>
+
+      <!-- SECTION 1: Fold Style & Theme -->
+      <div class="sidebar-pane" data-pane="design">
+        <section class="control-group">
+          <h2>Foldable Structure</h2>
+          <div id="foldGrid" class="fold-grid" role="radiogroup" aria-label="Fold structure"></div>
+        </section>
+
+        <section class="control-group">
+          <h2>Visual Theme (8 Vector Themes)</h2>
+          <div id="themeGrid" class="theme-grid" role="radiogroup" aria-label="Card theme"></div>
+          <label class="checkbox-row" style="margin-top:8px;">
+            <input type="checkbox" id="chkApplyThemeDefaults" checked>
+            <span>Update headline &amp; badge when switching themes</span>
+          </label>
+        </section>
+      </div>
+
+      <!-- SECTION 2: Card Content -->
+      <div class="sidebar-pane is-hidden-pane" data-pane="content">
+        <section class="control-group">
+          <h2>Personalize Your Card</h2>
+          <div class="field-row two-col">
+            <div>
+              <label for="inputRecipient" class="field-label">To (Recipient)</label>
+              <input type="text" id="inputRecipient" placeholder="e.g. Leo">
+            </div>
+            <div>
+              <label for="inputSender" class="field-label">From</label>
+              <input type="text" id="inputSender" placeholder="e.g. Mom &amp; Dad">
+            </div>
+          </div>
+
+          <div class="field-row">
+            <label for="inputHeadline" class="field-label">Cover Headline</label>
+            <input type="text" id="inputHeadline" placeholder="e.g. ROBUX DROP!">
+          </div>
+
+          <div class="field-row">
+            <label for="inputSubheadline" class="field-label">Cover Subtitle</label>
+            <input type="text" id="inputSubheadline" placeholder="e.g. Unfold to claim your loot">
+          </div>
+
+          <div class="field-row">
+            <label for="inputGreeting" class="field-label">Inside Greeting Message</label>
+            <textarea id="inputGreeting" rows="4" placeholder="Write your personal note..."></textarea>
+          </div>
+
+          <div class="field-row">
+            <label for="inputCode" class="field-label">Secret Gift Code (stays local in your browser)</label>
+            <input type="text" id="inputCode" class="code-input" placeholder="Paste your Roblox / Steam / Gift code">
+            <label class="checkbox-row" style="margin-top:6px;">
+              <input type="checkbox" id="chkAutoGroup">
+              <span>Auto-group in 4-char blocks (XXXX-XXXX-XXXX)</span>
+            </label>
+            <label class="checkbox-row" style="margin-top:5px;">
+              <input type="checkbox" id="chkScratchBox">
+              <span>Scratch-off sticker frame (fits 25 × 50 mm labels)</span>
+            </label>
+          </div>
+
+          <div class="field-row two-col">
+            <div>
+              <label for="inputBadge" class="field-label">Badge / Amount</label>
+              <input type="text" id="inputBadge" placeholder="e.g. 800 ROBUX">
+            </div>
+            <div>
+              <label for="inputRedeemHint" class="field-label">Redeem Hint</label>
+              <input type="text" id="inputRedeemHint" placeholder="e.g. roblox.com/redeem">
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- SECTION 3: Paper, Ink & Duplex Calibration -->
+      <div class="sidebar-pane is-hidden-pane" data-pane="print">
+        <section class="control-group">
+          <h2>Paper Color Simulator (Preview Only)</h2>
+          <div class="field-row">
+            <div id="paperSwatches" class="swatch-row"></div>
+            <div class="custom-color-row">
+              <label for="inputPaperColor">Custom cardstock:</label>
+              <input type="color" id="inputPaperColor" value="#b8bcc2">
+              <span id="paperColorHex" class="mono-tag">#b8bcc2</span>
+            </div>
+            <div id="contrastWarning" class="contrast-banner" hidden></div>
+          </div>
+        </section>
+
+        <section class="control-group">
+          <h2>Ink &amp; Paper Size</h2>
+          <div class="field-row">
+            <label for="selectPrintMode" class="field-label">Print Style</label>
+            <select id="selectPrintMode">
+              <option value="mono-laser">B&amp;W Laser (High-Contrast on Grey Paper)</option>
+              <option value="color">Full Color (Laser / Inkjet)</option>
+              <option value="ink-saver">Ink-Saver Outline (Minimal Toner / Color-In)</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <label for="selectPaperSize" class="field-label">Sheet Size</label>
+            <select id="selectPaperSize">
+              <option value="a4">A4 Landscape (297 × 210 mm)</option>
+              <option value="letter">US Letter Landscape (279.4 × 215.9 mm)</option>
+            </select>
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="chkShowGuides" checked>
+            <span>Print trim-margin crop marks, fold labels &amp; 50 mm ruler</span>
+          </label>
+        </section>
+
+        <section class="control-group duplex-box">
+          <h2>Duplex (Double-Sided) Printing</h2>
+          <label class="checkbox-row">
+            <input type="checkbox" id="chkDuplexMode">
+            <span><strong>Enable 2-Sided Duplex Print</strong> (adds outer cover / back art)</span>
+          </label>
+
+          <div id="duplexControls" class="duplex-controls" hidden>
+            <div class="field-row" style="margin-top:10px;">
+              <label for="selectDuplexFlip" class="field-label">Printer Flip Edge</label>
+              <select id="selectDuplexFlip">
+                <option value="short-edge">Short-Edge Flip (Standard Landscape)</option>
+                <option value="long-edge">Long-Edge Flip (Rotates Page 2 180°)</option>
+              </select>
+            </div>
+
+            <div class="field-row">
+              <label class="field-label">Back-Side Alignment Nudge (fixes laser printer shift)</label>
+              <div class="nudge-grid">
+                <label class="nudge-row">
+                  <span>Horizontal X: <strong id="offsetXLabel">0 mm</strong></span>
+                  <input type="range" id="rangeOffsetX" min="-8" max="8" step="0.5" value="0">
+                </label>
+                <label class="nudge-row">
+                  <span>Vertical Y: <strong id="offsetYLabel">0 mm</strong></span>
+                  <input type="range" id="rangeOffsetY" min="-8" max="8" step="0.5" value="0">
+                </label>
+              </div>
+            </div>
+
+            <div class="manual-duplex-actions">
+              <button type="button" id="btnPrintPage1" class="btn btn-secondary btn-sm">Print Page 1 Only</button>
+              <button type="button" id="btnPrintPage2" class="btn btn-secondary btn-sm">Print Page 2 Only</button>
+            </div>
+            <p class="tiny-hint">Manual duplex tip: Print Page 1 on cardstock, flip manually in the bypass tray, then Print Page 2.</p>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Right Stage: Live Preview -->
+    <section class="preview-area" aria-label="Card preview">
+      <div class="preview-toolbar">
+        <div class="view-tabs" role="tablist">
+          <button type="button" class="tab-btn active" id="tabFold3d" role="tab" aria-selected="true">
+            3D Unfold Preview
+          </button>
+          <button type="button" class="tab-btn" id="tabPrintSheet" role="tab" aria-selected="false">
+            Flat Print Sheet
+          </button>
+        </div>
+
+        <div id="foldControls" class="fold-controls">
+          <button type="button" id="btnToggleFold" class="btn btn-secondary">Unfold Card</button>
+          <label class="slider-wrap">
+            <span>Closed</span>
+            <input type="range" id="foldSlider" min="0" max="100" value="0">
+            <span>Open</span>
+          </label>
+        </div>
+
+        <div id="sheetPageSwitcher" class="sheet-page-switcher is-hidden-screen">
+          <button type="button" class="tab-btn active" id="btnShowSheet1">Page 1 (Front)</button>
+          <button type="button" class="tab-btn" id="btnShowSheet2">Page 2 (Back)</button>
+        </div>
+      </div>
+
+      <!-- 3D Interactive Fold Stage (screen only) -->
+      <div id="fold3dStage" class="fold3d-stage">
+        <div id="fold3dMount" class="fold3d-mount"></div>
+      </div>
+
+      <!-- Flat Print Sheet Stage (exact target of @media print) -->
+      <div id="printStage" class="print-stage is-hidden-screen">
+        <div id="sheetScaleWrap" class="sheet-scale-wrap">
+          <div id="sheetMount"></div>
+        </div>
+      </div>
+
+      <!-- Dynamic Folding Instructions for the active fold style -->
+      <div class="fold-steps-bar" id="foldStepsBar"></div>
+    </section>
+  </main>
+
+  <script src="src/cardModel.js"></script>
+  <script src="src/themes.js"></script>
+  <script src="src/cardRenderer.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>

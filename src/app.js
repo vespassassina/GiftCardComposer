@@ -1,0 +1,523 @@
+'use strict';
+
+/**
+ * Browser UI Controller for GiftCardComposer.
+ * Manages sidebar tabs, 4 fold styles, 8 themes, paper color simulation,
+ * Duplex printing + X/Y alignment calibration, manual 1-page print helpers,
+ * and interactive 3D fold animations.
+ */
+(function () {
+  const {
+    PAPER_PRESETS,
+    FOLD_STYLES,
+    DEFAULT_CARD_STATE,
+    createCardState,
+    assessPaperContrast,
+    getSheetGeometry,
+    listFoldStyles,
+  } = window.GiftCardModel;
+  const { listThemes, getThemeById } = window.GiftCardThemes;
+  const { renderPrintPagesHtml, renderInteractivePanelsHtml } = window.GiftCardRenderer;
+
+  const STORAGE_KEY = 'gift_card_composer_v2';
+
+  let state = loadSavedState();
+  let activeTab = 'fold3d'; // 'fold3d' | 'sheet'
+  let activeSheetPage = 1; // 1 | 2 (for screen preview in duplex mode)
+  let foldOpenPercent = 0; // 0 = closed, 100 = unfolded flat
+
+  const els = {
+    sidebarTabs: document.querySelectorAll('.sidebar-tab'),
+    sidebarPanes: document.querySelectorAll('.sidebar-pane'),
+    foldGrid: document.getElementById('foldGrid'),
+    themeGrid: document.getElementById('themeGrid'),
+    chkApplyThemeDefaults: document.getElementById('chkApplyThemeDefaults'),
+    paperSwatches: document.getElementById('paperSwatches'),
+    inputPaperColor: document.getElementById('inputPaperColor'),
+    paperColorHex: document.getElementById('paperColorHex'),
+    contrastWarning: document.getElementById('contrastWarning'),
+    selectPrintMode: document.getElementById('selectPrintMode'),
+    selectPaperSize: document.getElementById('selectPaperSize'),
+    chkShowGuides: document.getElementById('chkShowGuides'),
+    chkDuplexMode: document.getElementById('chkDuplexMode'),
+    duplexControls: document.getElementById('duplexControls'),
+    selectDuplexFlip: document.getElementById('selectDuplexFlip'),
+    rangeOffsetX: document.getElementById('rangeOffsetX'),
+    rangeOffsetY: document.getElementById('rangeOffsetY'),
+    offsetXLabel: document.getElementById('offsetXLabel'),
+    offsetYLabel: document.getElementById('offsetYLabel'),
+    btnPrintPage1: document.getElementById('btnPrintPage1'),
+    btnPrintPage2: document.getElementById('btnPrintPage2'),
+    inputRecipient: document.getElementById('inputRecipient'),
+    inputSender: document.getElementById('inputSender'),
+    inputHeadline: document.getElementById('inputHeadline'),
+    inputSubheadline: document.getElementById('inputSubheadline'),
+    inputGreeting: document.getElementById('inputGreeting'),
+    inputCode: document.getElementById('inputCode'),
+    chkAutoGroup: document.getElementById('chkAutoGroup'),
+    chkScratchBox: document.getElementById('chkScratchBox'),
+    inputBadge: document.getElementById('inputBadge'),
+    inputRedeemHint: document.getElementById('inputRedeemHint'),
+    btnReset: document.getElementById('btnReset'),
+    btnPrint: document.getElementById('btnPrint'),
+    tabFold3d: document.getElementById('tabFold3d'),
+    tabPrintSheet: document.getElementById('tabPrintSheet'),
+    foldControls: document.getElementById('foldControls'),
+    sheetPageSwitcher: document.getElementById('sheetPageSwitcher'),
+    btnShowSheet1: document.getElementById('btnShowSheet1'),
+    btnShowSheet2: document.getElementById('btnShowSheet2'),
+    btnToggleFold: document.getElementById('btnToggleFold'),
+    foldSlider: document.getElementById('foldSlider'),
+    fold3dStage: document.getElementById('fold3dStage'),
+    fold3dMount: document.getElementById('fold3dMount'),
+    printStage: document.getElementById('printStage'),
+    sheetScaleWrap: document.getElementById('sheetScaleWrap'),
+    sheetMount: document.getElementById('sheetMount'),
+    foldStepsBar: document.getElementById('foldStepsBar'),
+    dynamicPageStyle: document.getElementById('dynamicPageStyle'),
+  };
+
+  function loadSavedState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return createCardState();
+      return createCardState(JSON.parse(raw));
+    } catch (_err) {
+      return createCardState();
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (_err) {
+      // Ignore private-mode storage restrictions.
+    }
+  }
+
+  function renderFoldPicker() {
+    els.foldGrid.innerHTML = listFoldStyles()
+      .map(
+        (f) => `
+        <button
+          type="button"
+          class="fold-card-btn ${f.id === state.foldStyle ? 'is-selected' : ''}"
+          data-fold-id="${f.id}"
+          role="radio"
+          aria-checked="${f.id === state.foldStyle}"
+        >
+          <div class="fold-card-top">
+            <strong>${f.name}</strong>
+            <span class="fold-mini-badge">${f.badge}</span>
+          </div>
+          <span class="fold-desc">${f.summary}</span>
+        </button>`
+      )
+      .join('');
+  }
+
+  function renderThemePicker() {
+    els.themeGrid.innerHTML = listThemes()
+      .map(
+        (t) => `
+        <button
+          type="button"
+          class="theme-card-btn ${t.id === state.themeId ? 'is-selected' : ''}"
+          data-theme-id="${t.id}"
+          role="radio"
+          aria-checked="${t.id === state.themeId}"
+        >
+          <strong>${t.name}</strong>
+          <span>${t.tagline}</span>
+        </button>`
+      )
+      .join('');
+  }
+
+  function renderPaperSwatches() {
+    els.paperSwatches.innerHTML = PAPER_PRESETS.map(
+      (p) => `
+        <button
+          type="button"
+          class="swatch-btn ${p.hex.toLowerCase() === state.paperColor.toLowerCase() ? 'is-selected' : ''}"
+          data-hex="${p.hex}"
+          title="${p.name} (${p.hex})"
+          aria-label="${p.name}"
+          style="background-color:${p.hex};"
+        ></button>`
+    ).join('');
+  }
+
+  function syncInputsFromState() {
+    els.inputPaperColor.value = state.paperColor;
+    els.paperColorHex.textContent = state.paperColor.toLowerCase();
+    els.selectPrintMode.value = state.printMode;
+    els.selectPaperSize.value = state.paperSize;
+    els.chkShowGuides.checked = state.showGuides;
+    els.chkDuplexMode.checked = state.duplexMode;
+    els.duplexControls.hidden = !state.duplexMode;
+    els.selectDuplexFlip.value = state.duplexFlip;
+    els.rangeOffsetX.value = String(state.duplexOffsetXMm);
+    els.rangeOffsetY.value = String(state.duplexOffsetYMm);
+    els.offsetXLabel.textContent = `${state.duplexOffsetXMm} mm`;
+    els.offsetYLabel.textContent = `${state.duplexOffsetYMm} mm`;
+    els.inputRecipient.value = state.recipient;
+    els.inputSender.value = state.sender;
+    els.inputHeadline.value = state.headline;
+    els.inputSubheadline.value = state.subheadline;
+    els.inputGreeting.value = state.greeting;
+    els.inputCode.value = state.code;
+    els.chkAutoGroup.checked = state.autoGroupCode;
+    els.chkScratchBox.checked = state.scratchStickerBox;
+    els.inputBadge.value = state.badgeText;
+    els.inputRedeemHint.value = state.redeemHint;
+  }
+
+  /**
+   * Updates 3D fold transforms for the active fold style based on foldOpenPercent [0..100].
+   *
+   * Pseudocode:
+   * 1. If diamond-origami: apply gentle 3D tilt & scale feedback as slider moves.
+   * 2. If gate-fold: swing left door (+176 -> 0 deg) and right door (-176 -> 0 deg) around center stage.
+   * 3. If tri-fold: valley-fold both left (+176 deg) and right (-174 deg) wings inward over center.
+   * 4. If z-fold: mountain-fold left wing (-176 deg), valley-fold right wing (-176 deg), and rotate rig 180->0 deg.
+   */
+  function applyFold3dTransform() {
+    const t = foldOpenPercent / 100;
+    const closed = 1 - t;
+
+    if (state.foldStyle === 'diamond-origami') {
+      const box = document.getElementById('origamiPreviewBox');
+      if (box) {
+        const rotZ = closed * 45;
+        const scale = 0.84 + t * 0.16;
+        box.style.transform = `rotateZ(${rotZ.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+      }
+      els.btnToggleFold.textContent = foldOpenPercent < 50 ? 'Straighten View' : 'Diamond View';
+      return;
+    }
+
+    const rig = document.getElementById('fold3dRig');
+    const leftWing = document.getElementById('fold3dLeft');
+    const rightWing = document.getElementById('fold3dRight');
+    if (!rig || !leftWing || !rightWing) return;
+
+    const subtleTiltX = Math.sin(t * Math.PI) * 8;
+
+    if (state.foldStyle === 'gate-fold') {
+      const doorAngle = closed * 176;
+      rig.style.transform = `rotateX(${subtleTiltX.toFixed(1)}deg)`;
+      leftWing.style.transform = `rotateY(${doorAngle.toFixed(1)}deg)`;
+      rightWing.style.transform = `rotateY(${(-doorAngle).toFixed(1)}deg)`;
+    } else if (state.foldStyle === 'tri-fold') {
+      const leftAngle = closed * 176;
+      const rightAngle = closed * 172;
+      rig.style.transform = `rotateX(${subtleTiltX.toFixed(1)}deg)`;
+      leftWing.style.transform = `rotateY(${leftAngle.toFixed(1)}deg)`;
+      rightWing.style.transform = `rotateY(${(-rightAngle).toFixed(1)}deg)`;
+    } else {
+      // z-fold
+      const wingAngle = closed * 176;
+      const rigRotateY = closed * 180;
+      rig.style.transform = `rotateX(${subtleTiltX.toFixed(1)}deg) rotateY(${rigRotateY.toFixed(1)}deg)`;
+      leftWing.style.transform = `rotateY(${(-wingAngle).toFixed(1)}deg)`;
+      rightWing.style.transform = `rotateY(${(-wingAngle).toFixed(1)}deg)`;
+    }
+
+    els.btnToggleFold.textContent = foldOpenPercent < 50 ? 'Unfold Card' : 'Fold Closed';
+  }
+
+  function animateFoldTo(targetPercent) {
+    const start = foldOpenPercent;
+    const delta = targetPercent - start;
+    const durationMs = 550;
+    const startTime = performance.now();
+
+    function step(now) {
+      const progress = Math.min(1, (now - startTime) / durationMs);
+      const eased =
+        progress < 0.5
+          ? 4 * progress * progress * progress
+          : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+      foldOpenPercent = Math.round(start + delta * eased);
+      els.foldSlider.value = String(foldOpenPercent);
+      applyFold3dTransform();
+      if (progress < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  function updateSheetPageVisibility() {
+    const sheets = els.sheetMount.querySelectorAll('.print-sheet');
+    const showSwitcher = activeTab === 'sheet' && state.duplexMode && sheets.length > 1;
+    els.sheetPageSwitcher.classList.toggle('is-hidden-screen', !showSwitcher);
+
+    if (!state.duplexMode) {
+      activeSheetPage = 1;
+    }
+
+    sheets.forEach((sheet) => {
+      const pageNum = Number(sheet.dataset.pageNumber);
+      sheet.classList.toggle('is-hidden-sheet-screen', pageNum !== activeSheetPage);
+    });
+
+    els.btnShowSheet1.classList.toggle('active', activeSheetPage === 1);
+    els.btnShowSheet2.classList.toggle('active', activeSheetPage === 2);
+  }
+
+  function fitSheetPreviewToStage() {
+    if (activeTab !== 'sheet') return;
+    const sheetEl = els.sheetMount.querySelector(`.print-sheet[data-page-number="${activeSheetPage}"]`);
+    if (!sheetEl) return;
+
+    const availW = els.printStage.clientWidth - 24;
+    const availH = els.printStage.clientHeight - 24;
+    const sheetW = sheetEl.offsetWidth || 1122;
+    const sheetH = sheetEl.offsetHeight || 794;
+    const scale = Math.min(1, availW / sheetW, availH / sheetH);
+
+    els.sheetScaleWrap.style.transform = `scale(${scale.toFixed(3)})`;
+    els.sheetScaleWrap.style.height = `${Math.round(sheetH * scale)}px`;
+  }
+
+  function renderFoldStepsBar() {
+    const fold = FOLD_STYLES[state.foldStyle] || FOLD_STYLES['z-fold'];
+    const stepsHtml = fold.steps
+      .map((step, i) => `<span><strong>Step ${i + 1}:</strong> ${step}</span>`)
+      .join('');
+    els.foldStepsBar.innerHTML = stepsHtml;
+  }
+
+  function updatePagePrintRule() {
+    const geom = getSheetGeometry(state.paperSize, state.foldStyle);
+    const pageKeyword = geom.paperSize === 'letter' ? 'letter' : 'A4';
+    els.dynamicPageStyle.textContent = `@page { size: ${pageKeyword} landscape; margin: 0; }`;
+  }
+
+  function updateContrastBanner() {
+    const contrast = assessPaperContrast(state.paperColor);
+    if (contrast.isDark) {
+      els.contrastWarning.textContent = contrast.warning;
+      els.contrastWarning.hidden = false;
+    } else {
+      els.contrastWarning.hidden = true;
+    }
+  }
+
+  function renderAll() {
+    const theme = getThemeById(state.themeId);
+    renderFoldPicker();
+    renderThemePicker();
+    renderPaperSwatches();
+    updateContrastBanner();
+    updatePagePrintRule();
+    renderFoldStepsBar();
+
+    const pagesHtml = renderPrintPagesHtml(state, theme);
+    els.sheetMount.innerHTML = pagesHtml.join('\n');
+    updateSheetPageVisibility();
+
+    els.fold3dMount.innerHTML = renderInteractivePanelsHtml(state, theme);
+    applyFold3dTransform();
+    fitSheetPreviewToStage();
+    saveState();
+  }
+
+  function setActiveTab(tab) {
+    activeTab = tab;
+    const is3d = tab === 'fold3d';
+    els.tabFold3d.classList.toggle('active', is3d);
+    els.tabFold3d.setAttribute('aria-selected', String(is3d));
+    els.tabPrintSheet.classList.toggle('active', !is3d);
+    els.tabPrintSheet.setAttribute('aria-selected', String(!is3d));
+
+    els.fold3dStage.classList.toggle('is-hidden-screen', !is3d);
+    els.foldControls.classList.toggle('is-hidden-screen', !is3d);
+    els.printStage.classList.toggle('is-hidden-screen', is3d);
+    updateSheetPageVisibility();
+
+    if (!is3d) {
+      requestAnimationFrame(fitSheetPreviewToStage);
+    }
+  }
+
+  function triggerPrint(pageFilter) {
+    document.body.classList.remove('print-only-page-1', 'print-only-page-2');
+    if (pageFilter === 1) document.body.classList.add('print-only-page-1');
+    if (pageFilter === 2) document.body.classList.add('print-only-page-2');
+
+    const cleanup = () => {
+      document.body.classList.remove('print-only-page-1', 'print-only-page-2');
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    window.print();
+  }
+
+  function bindEvents() {
+    // Sidebar section tabs
+    els.sidebarTabs.forEach((tabBtn) => {
+      tabBtn.addEventListener('click', () => {
+        const target = tabBtn.dataset.section;
+        els.sidebarTabs.forEach((b) => {
+          const active = b.dataset.section === target;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+        els.sidebarPanes.forEach((pane) => {
+          pane.classList.toggle('is-hidden-pane', pane.dataset.pane !== target);
+        });
+      });
+    });
+
+    // Fold style picker
+    els.foldGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('.fold-card-btn');
+      if (!btn) return;
+      state.foldStyle = btn.dataset.foldId;
+      renderAll();
+    });
+
+    // Theme picker
+    els.themeGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('.theme-card-btn');
+      if (!btn) return;
+      const theme = getThemeById(btn.dataset.themeId);
+      state.themeId = theme.id;
+      if (els.chkApplyThemeDefaults.checked && theme.defaults) {
+        state.headline = theme.defaults.headline;
+        state.subheadline = theme.defaults.subheadline;
+        state.badgeText = theme.defaults.badgeText;
+        state.redeemHint = theme.defaults.redeemHint;
+        syncInputsFromState();
+      }
+      renderAll();
+    });
+
+    // Paper swatches
+    els.paperSwatches.addEventListener('click', (e) => {
+      const btn = e.target.closest('.swatch-btn');
+      if (!btn) return;
+      state.paperColor = btn.dataset.hex;
+      els.inputPaperColor.value = state.paperColor;
+      els.paperColorHex.textContent = state.paperColor.toLowerCase();
+      renderAll();
+    });
+
+    els.inputPaperColor.addEventListener('input', (e) => {
+      state.paperColor = e.target.value;
+      els.paperColorHex.textContent = state.paperColor.toLowerCase();
+      renderAll();
+    });
+
+    els.selectPrintMode.addEventListener('change', (e) => {
+      state.printMode = e.target.value;
+      renderAll();
+    });
+
+    els.selectPaperSize.addEventListener('change', (e) => {
+      state.paperSize = e.target.value;
+      renderAll();
+    });
+
+    els.chkShowGuides.addEventListener('change', (e) => {
+      state.showGuides = e.target.checked;
+      renderAll();
+    });
+
+    // Duplex controls
+    els.chkDuplexMode.addEventListener('change', (e) => {
+      state.duplexMode = e.target.checked;
+      els.duplexControls.hidden = !state.duplexMode;
+      renderAll();
+    });
+
+    els.selectDuplexFlip.addEventListener('change', (e) => {
+      state.duplexFlip = e.target.value;
+      renderAll();
+    });
+
+    els.rangeOffsetX.addEventListener('input', (e) => {
+      state.duplexOffsetXMm = Number(e.target.value);
+      els.offsetXLabel.textContent = `${state.duplexOffsetXMm} mm`;
+      renderAll();
+    });
+
+    els.rangeOffsetY.addEventListener('input', (e) => {
+      state.duplexOffsetYMm = Number(e.target.value);
+      els.offsetYLabel.textContent = `${state.duplexOffsetYMm} mm`;
+      renderAll();
+    });
+
+    els.btnPrintPage1.addEventListener('click', () => triggerPrint(1));
+    els.btnPrintPage2.addEventListener('click', () => triggerPrint(2));
+
+    // Text inputs
+    const textBindings = [
+      ['inputRecipient', 'recipient'],
+      ['inputSender', 'sender'],
+      ['inputHeadline', 'headline'],
+      ['inputSubheadline', 'subheadline'],
+      ['inputGreeting', 'greeting'],
+      ['inputCode', 'code'],
+      ['inputBadge', 'badgeText'],
+      ['inputRedeemHint', 'redeemHint'],
+    ];
+
+    textBindings.forEach(([elKey, stateKey]) => {
+      els[elKey].addEventListener('input', (e) => {
+        state[stateKey] = e.target.value;
+        renderAll();
+      });
+    });
+
+    els.chkAutoGroup.addEventListener('change', (e) => {
+      state.autoGroupCode = e.target.checked;
+      renderAll();
+    });
+
+    els.chkScratchBox.addEventListener('change', (e) => {
+      state.scratchStickerBox = e.target.checked;
+      renderAll();
+    });
+
+    // Preview tabs & fold slider
+    els.tabFold3d.addEventListener('click', () => setActiveTab('fold3d'));
+    els.tabPrintSheet.addEventListener('click', () => setActiveTab('sheet'));
+
+    els.btnShowSheet1.addEventListener('click', () => {
+      activeSheetPage = 1;
+      updateSheetPageVisibility();
+      fitSheetPreviewToStage();
+    });
+
+    els.btnShowSheet2.addEventListener('click', () => {
+      activeSheetPage = 2;
+      updateSheetPageVisibility();
+      fitSheetPreviewToStage();
+    });
+
+    els.foldSlider.addEventListener('input', (e) => {
+      foldOpenPercent = Number(e.target.value);
+      applyFold3dTransform();
+    });
+
+    els.btnToggleFold.addEventListener('click', () => {
+      animateFoldTo(foldOpenPercent < 50 ? 100 : 0);
+    });
+
+    els.btnReset.addEventListener('click', () => {
+      state = createCardState(DEFAULT_CARD_STATE);
+      syncInputsFromState();
+      renderAll();
+    });
+
+    els.btnPrint.addEventListener('click', () => triggerPrint(null));
+    window.addEventListener('resize', fitSheetPreviewToStage);
+  }
+
+  // Initialize
+  syncInputsFromState();
+  bindEvents();
+  renderAll();
+})();
