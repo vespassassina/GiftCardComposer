@@ -16,6 +16,7 @@ const {
 
 const { THEMES, getThemeById, listThemes } = require('../src/themes');
 const { renderPrintPagesHtml, renderCardSheetHtml } = require('../src/cardRenderer');
+const { PRESETS, PRESET_CATEGORIES, listPresets, applyPresetToState } = require('../src/presets');
 
 test('should_provide_roblox_default_state_when_created_without_overrides', () => {
   const state = createCardState();
@@ -168,4 +169,30 @@ test('should_omit_cut_and_fold_guides_when_showGuides_is_false', () => {
 test('should_include_grey_cardstock_in_paper_presets', () => {
   assert.ok(PAPER_PRESETS.some((p) => p.id === 'grey-cardstock'));
   assert.equal(DEFAULT_CARD_STATE.paperColor.length, 7);
+});
+
+test('should_expose_rich_smorgasbord_of_valid_presets_across_categories', () => {
+  assert.ok(PRESETS.length >= 16);
+  assert.ok(PRESET_CATEGORIES.length >= 4);
+  assert.ok(listPresets('gaming').length >= 5);
+  assert.ok(listPresets('experiences').length >= 4);
+
+  PRESETS.forEach((preset) => {
+    assert.ok(THEMES[preset.patch.themeId], `Invalid theme in preset ${preset.id}`);
+    assert.ok(FOLD_STYLES[preset.patch.foldStyle], `Invalid foldStyle in preset ${preset.id}`);
+  });
+});
+
+test('should_preserve_user_code_and_names_when_applying_preset_with_preserveCode', () => {
+  const current = createCardState({
+    recipient: 'Marco',
+    sender: 'Zio',
+    code: 'REAL-SECRET-9999',
+  });
+  const next = applyPresetToState(current, 'ice-cream-date', { preserveCode: true });
+  assert.equal(next.themeId, 'kawaii');
+  assert.equal(next.foldStyle, 'diamond-origami');
+  assert.equal(next.code, 'REAL-SECRET-9999');
+  assert.equal(next.recipient, 'Marco');
+  assert.equal(next.sender, 'Zio');
 });

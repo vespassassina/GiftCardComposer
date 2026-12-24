@@ -31,13 +31,27 @@
     <!-- Left Sidebar: Organized Tabbed Studio Controls -->
     <aside class="editor-sidebar" aria-label="Card customization controls">
       <nav class="sidebar-tabs" role="tablist" aria-label="Editor sections">
-        <button type="button" class="sidebar-tab active" data-section="design" role="tab" aria-selected="true">1. Style</button>
-        <button type="button" class="sidebar-tab" data-section="content" role="tab" aria-selected="false">2. Content</button>
-        <button type="button" class="sidebar-tab" data-section="print" role="tab" aria-selected="false">3. Paper &amp; Duplex</button>
+        <button type="button" class="sidebar-tab active" data-section="presets" role="tab" aria-selected="true">Presets</button>
+        <button type="button" class="sidebar-tab" data-section="design" role="tab" aria-selected="false">Style</button>
+        <button type="button" class="sidebar-tab" data-section="content" role="tab" aria-selected="false">Content</button>
+        <button type="button" class="sidebar-tab" data-section="print" role="tab" aria-selected="false">Paper</button>
       </nav>
 
+      <!-- SECTION 0: Smörgåsbord of Quick Presets -->
+      <div class="sidebar-pane" data-pane="presets">
+        <section class="control-group">
+          <h2>Quick-Start Presets (18 Templates)</h2>
+          <div id="presetCategories" class="preset-cat-row" role="tablist" aria-label="Preset categories"></div>
+          <label class="checkbox-row" style="margin:8px 0 10px;">
+            <input type="checkbox" id="chkPreserveCode">
+            <span>Keep my pasted gift code when switching presets</span>
+          </label>
+          <div id="presetGrid" class="preset-grid"></div>
+        </section>
+      </div>
+
       <!-- SECTION 1: Fold Style & Theme -->
-      <div class="sidebar-pane" data-pane="design">
+      <div class="sidebar-pane is-hidden-pane" data-pane="design">
         <section class="control-group">
           <h2>Foldable Structure</h2>
           <div id="foldGrid" class="fold-grid" role="radiogroup" aria-label="Fold structure"></div>
@@ -233,6 +247,7 @@
 
   <script src="src/cardModel.js"></script>
   <script src="src/themes.js"></script>
+  <script src="src/presets.js"></script>
   <script src="src/cardRenderer.js"></script>
   <script src="src/app.js"></script>
 </body>

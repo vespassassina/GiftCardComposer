@@ -17,6 +17,7 @@
     listFoldStyles,
   } = window.GiftCardModel;
   const { listThemes, getThemeById } = window.GiftCardThemes;
+  const { PRESET_CATEGORIES, listPresets, applyPresetToState } = window.GiftCardPresets;
   const { renderPrintPagesHtml, renderInteractivePanelsHtml } = window.GiftCardRenderer;
 
   const STORAGE_KEY = 'gift_card_composer_v2';
@@ -25,10 +26,15 @@
   let activeTab = 'fold3d'; // 'fold3d' | 'sheet'
   let activeSheetPage = 1; // 1 | 2 (for screen preview in duplex mode)
   let foldOpenPercent = 0; // 0 = closed, 100 = unfolded flat
+  let activePresetCategory = 'all';
+  let selectedPresetId = 'roblox-robux';
 
   const els = {
     sidebarTabs: document.querySelectorAll('.sidebar-tab'),
     sidebarPanes: document.querySelectorAll('.sidebar-pane'),
+    presetCategories: document.getElementById('presetCategories'),
+    presetGrid: document.getElementById('presetGrid'),
+    chkPreserveCode: document.getElementById('chkPreserveCode'),
     foldGrid: document.getElementById('foldGrid'),
     themeGrid: document.getElementById('themeGrid'),
     chkApplyThemeDefaults: document.getElementById('chkApplyThemeDefaults'),
@@ -93,6 +99,40 @@
     } catch (_err) {
       // Ignore private-mode storage restrictions.
     }
+  }
+
+  function renderPresetCategories() {
+    els.presetCategories.innerHTML = PRESET_CATEGORIES.map(
+      (cat) => `
+        <button
+          type="button"
+          class="preset-cat-pill ${cat.id === activePresetCategory ? 'active' : ''}"
+          data-cat-id="${cat.id}"
+          role="tab"
+          aria-selected="${cat.id === activePresetCategory}"
+        >${cat.label}</button>`
+    ).join('');
+  }
+
+  function renderPresetGrid() {
+    const items = listPresets(activePresetCategory);
+    els.presetGrid.innerHTML = items
+      .map(
+        (p) => `
+        <button
+          type="button"
+          class="preset-card-btn ${p.id === selectedPresetId ? 'is-selected' : ''}"
+          data-preset-id="${p.id}"
+        >
+          <div class="preset-card-head">
+            <span class="preset-swatch-dot" style="background-color:${p.patch.paperColor};"></span>
+            <strong>${p.name}</strong>
+          </div>
+          <span class="preset-tag">${p.tag}</span>
+          <span class="preset-sub">${p.patch.headline}</span>
+        </button>`
+      )
+      .join('');
   }
 
   function renderFoldPicker() {
@@ -306,6 +346,8 @@
 
   function renderAll() {
     const theme = getThemeById(state.themeId);
+    renderPresetCategories();
+    renderPresetGrid();
     renderFoldPicker();
     renderThemePicker();
     renderPaperSwatches();
@@ -368,6 +410,28 @@
           pane.classList.toggle('is-hidden-pane', pane.dataset.pane !== target);
         });
       });
+    });
+
+    // Preset category filter
+    els.presetCategories.addEventListener('click', (e) => {
+      const btn = e.target.closest('.preset-cat-pill');
+      if (!btn) return;
+      activePresetCategory = btn.dataset.catId;
+      renderPresetCategories();
+      renderPresetGrid();
+    });
+
+    // Preset one-click apply
+    els.presetGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('.preset-card-btn');
+      if (!btn) return;
+      selectedPresetId = btn.dataset.presetId;
+      state = applyPresetToState(state, selectedPresetId, {
+        preserveCode: els.chkPreserveCode.checked,
+        preserveNames: true,
+      });
+      syncInputsFromState();
+      renderAll();
     });
 
     // Fold style picker

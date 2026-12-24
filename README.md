@@ -28,6 +28,13 @@ Most online card makers (Canva, Adobe Express, Etsy templates) suffer from the s
 | **Classic C-Fold Brochure** | Duplex printing | 255 × 135 mm | Traditional 3-panel letter fold with full front/back outer art when Duplex is enabled. |
 | **Origami Diamond Envelope** | Fun tactile origami | 168 × 168 mm | 4 numbered corner flaps fold inward to lock the secret code inside — zero glue required! |
 
+### 18 One-Click Quick-Start Presets (Smörgåsbord)
+Browse by category (**Gaming**, **Holidays**, **Experiences & IOU**, **Shopping & Creative**) and click any preset to instantly configure matching theme, fold structure, cardstock color, headline, greeting, and redeem instructions (with a toggle to preserve your already-pasted secret code!):
+- **Gaming**: Roblox Robux Drop, Minecraft Minecoins, Steam Wallet Quest, Nintendo eShop Pass, PlayStation / Xbox Pass, V-Bucks Supply Drop
+- **Holidays & Milestones**: Christmas Morning, Birthday Bash VIP, Graduation Blast-Off, Thank You / Teacher
+- **Experiences & IOU Vouchers** *(no store code needed!)*: Movie Night + Popcorn, Ice Cream Date Pass, Stay Up Late Pass, Coffee & Pastry On Me, Adventure Day-Trip
+- **Shopping & Creative**: Amazon Wishlist Pick, Brick & Toy Store Spree, Color-In Origami Card
+
 ### 8 Hand-Crafted Vector SVG Themes
 - **Roblox / Blocky** • **Voxel / Craft** • **Festive Winter** • **Retro Arcade** • **Space Explorer** • **Birthday Bash** • **Cozy Sparkle** • **Minimalist Luxe**
 
