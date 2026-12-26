@@ -273,11 +273,12 @@
       rightWing.style.transform = `translateZ(2px) rotateY(${(-doorAngle).toFixed(1)}deg)`;
     } else if (state.foldStyle === 'tri-fold') {
       // Phased C-Fold: Left cover opens first (0 -> 55%), Right code flap opens second (45 -> 100%)
+      // At closed (0%), both lie parallel at 180deg with strict Z-layering (Left 6px > Right 2px > Center 0px)
       const leftOpen = Math.max(0, Math.min(1, t / 0.55));
       const rightOpen = Math.max(0, Math.min(1, (t - 0.45) / 0.55));
-      const leftAngle = (1 - leftOpen) * 178;
-      const rightAngle = (1 - rightOpen) * -176;
-      const leftZ = (1 - leftOpen) * 4;
+      const leftAngle = (1 - leftOpen) * 180;
+      const rightAngle = (1 - rightOpen) * -180;
+      const leftZ = (1 - leftOpen) * 6;
       const rightZ = (1 - rightOpen) * 2;
       rig.style.transform = `rotateX(${subtleTiltX.toFixed(1)}deg)`;
       leftWing.style.transform = `translateZ(${leftZ.toFixed(1)}px) rotateY(${leftAngle.toFixed(1)}deg)`;
