@@ -37,7 +37,9 @@
     return [
       `--theme-ink:${palette.ink}`,
       `--theme-accent:${palette.accent}`,
+      `--theme-accent-2:${palette.accent2 || palette.accent}`,
       `--theme-accent-soft:${palette.accentSoft}`,
+      `--theme-panel-tint:${palette.panelTint || 'transparent'}`,
       `--theme-muted:${palette.muted}`,
       `--theme-border:${palette.border}`,
       `--theme-font:${theme.fontFamily}`,
@@ -459,9 +461,54 @@
 
     if (state.foldStyle === 'diamond-origami') {
       return `
-        <div class="fold3d-origami-wrap ${modeClass} theme-${escapeHtml(theme.id)}" style="${styleAttr};">
-          <div class="origami-preview-box" id="origamiPreviewBox">
-            ${renderOrigamiDiamondFront(state, theme)}
+        <div class="fold3d-origami-stage ${modeClass} theme-${escapeHtml(theme.id)}" style="${styleAttr};">
+          <div class="origami3d-rig" id="origami3dRig">
+            <!-- Center square (inner diamond heart containing greeting + secret code) -->
+            <div class="origami3d-center">
+              <div class="origami3d-center-inner ${theme.borderClass}">
+                <div class="origami3d-emblem">${theme.codeEmblemSvg}</div>
+                <p class="origami3d-greeting">${formatMultiline(state.greeting || 'Enjoy your gift!')}</p>
+                ${renderCodeVault(state)}
+              </div>
+
+              <!-- Step 1: Left Triangle Flap (hinged on left edge) -->
+              <div class="origami3d-flap origami3d-flap-left" id="origamiFlap1">
+                <div class="origami3d-tri origami3d-tri-front">
+                  <div class="origami3d-tri-label"><span>STEP 1</span><strong>${escapeHtml(state.badgeText || 'GIFT')}</strong></div>
+                </div>
+                <div class="origami3d-tri origami3d-tri-back"></div>
+              </div>
+
+              <!-- Step 2: Right Triangle Flap (hinged on right edge) -->
+              <div class="origami3d-flap origami3d-flap-right" id="origamiFlap2">
+                <div class="origami3d-tri origami3d-tri-front">
+                  <div class="origami3d-tri-label"><span>STEP 2</span><strong>${escapeHtml(state.sender || 'OPEN ME')}</strong></div>
+                </div>
+                <div class="origami3d-tri origami3d-tri-back"></div>
+              </div>
+
+              <!-- Step 3: Bottom Triangle Flap (hinged on bottom edge) -->
+              <div class="origami3d-flap origami3d-flap-bottom" id="origamiFlap3">
+                <div class="origami3d-tri origami3d-tri-front">
+                  <div class="origami3d-tri-label"><span>STEP 3</span><strong>TUCK</strong></div>
+                </div>
+                <div class="origami3d-tri origami3d-tri-back"></div>
+              </div>
+
+              <!-- Step 4: Top Cover Flap (hinged on top edge — folds down last on top!) -->
+              <div class="origami3d-flap origami3d-flap-top" id="origamiFlap4">
+                <div class="origami3d-tri origami3d-tri-front">
+                  <div class="origami3d-tri-label"><span>STEP 4</span><strong>${escapeHtml(state.headline || 'SURPRISE!')}</strong></div>
+                </div>
+                <div class="origami3d-tri origami3d-tri-back">
+                  <div class="origami3d-cover-outer">
+                    <span class="origami3d-cover-tag">${escapeHtml(state.badgeText || 'GIFT')}</span>
+                    <strong>${escapeHtml(state.headline || 'SURPRISE!')}</strong>
+                    ${state.recipient ? `<small>FOR ${escapeHtml(state.recipient)}</small>` : ''}
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       `;

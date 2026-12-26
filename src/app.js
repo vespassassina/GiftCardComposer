@@ -68,6 +68,7 @@
     btnPrint: document.getElementById('btnPrint'),
     tabFold3d: document.getElementById('tabFold3d'),
     tabPrintSheet: document.getElementById('tabPrintSheet'),
+    inkQuickSwitch: document.getElementById('inkQuickSwitch'),
     foldControls: document.getElementById('foldControls'),
     sheetPageSwitcher: document.getElementById('sheetPageSwitcher'),
     btnShowSheet1: document.getElementById('btnShowSheet1'),
@@ -192,6 +193,7 @@
     els.inputPaperColor.value = state.paperColor;
     els.paperColorHex.textContent = state.paperColor.toLowerCase();
     els.selectPrintMode.value = state.printMode;
+    syncInkQuickSwitch();
     els.selectPaperSize.value = state.paperSize;
     els.chkShowGuides.checked = state.showGuides;
     els.chkDuplexMode.checked = state.duplexMode;
@@ -217,9 +219,11 @@
    * Updates 3D fold transforms for the active fold style based on foldOpenPercent [0..100].
    *
    * Pseudocode:
-   * 1. If diamond-origami: apply gentle 3D tilt & scale feedback as slider moves.
+   * 1. If diamond-origami: phase the 4 triangular flaps sequentially (Top 0-25%, Bottom 25-50%,
+   *    Right 50-75%, Left 75-100%) with distinct Z offsets so they stack cleanly without Z-fighting.
    * 2. If gate-fold: swing left door (+176 -> 0 deg) and right door (-176 -> 0 deg) around center stage.
-   * 3. If tri-fold: valley-fold both left (+176 deg) and right (-174 deg) wings inward over center.
+   * 3. If tri-fold (C-fold): phase Left cover (0-50%) and Right inner panel (50-100%) with Z offsets
+   *    so the two panels never intersect or Z-fight!
    * 4. If z-fold: mountain-fold left wing (-176 deg), valley-fold right wing (-176 deg), and rotate rig 180->0 deg.
    */
   function applyFold3dTransform() {
@@ -227,13 +231,31 @@
     const closed = 1 - t;
 
     if (state.foldStyle === 'diamond-origami') {
-      const box = document.getElementById('origamiPreviewBox');
-      if (box) {
-        const rotZ = closed * 45;
-        const scale = 0.84 + t * 0.16;
-        box.style.transform = `rotateZ(${rotZ.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+      const rig = document.getElementById('origami3dRig');
+      const f1 = document.getElementById('origamiFlap1'); // Left (opens 75-100%)
+      const f2 = document.getElementById('origamiFlap2'); // Right (opens 50-75%)
+      const f3 = document.getElementById('origamiFlap3'); // Bottom (opens 25-50%)
+      const f4 = document.getElementById('origamiFlap4'); // Top Cover (opens 0-25%)
+      if (rig && f1 && f2 && f3 && f4) {
+        const phase = (start, end) => Math.max(0, Math.min(1, (t - start) / (end - start)));
+        const open4 = phase(0.0, 0.28);
+        const open3 = phase(0.24, 0.52);
+        const open2 = phase(0.48, 0.76);
+        const open1 = phase(0.72, 1.0);
+
+        const a1 = (1 - open1) * 176; // Left folds inward (+Y)
+        const a2 = (1 - open2) * -176; // Right folds inward (-Y)
+        const a3 = (1 - open3) * 176; // Bottom folds upward (+X)
+        const a4 = (1 - open4) * -176; // Top Cover folds downward (-X)
+
+        const tiltX = 12 - t * 6;
+        rig.style.transform = `rotateX(${tiltX.toFixed(1)}deg)`;
+        f1.style.transform = `translateZ(1px) rotateY(${a1.toFixed(1)}deg)`;
+        f2.style.transform = `translateZ(2px) rotateY(${a2.toFixed(1)}deg)`;
+        f3.style.transform = `translateZ(3px) rotateX(${a3.toFixed(1)}deg)`;
+        f4.style.transform = `translateZ(4px) rotateX(${a4.toFixed(1)}deg)`;
       }
-      els.btnToggleFold.textContent = foldOpenPercent < 50 ? 'Straighten View' : 'Diamond View';
+      els.btnToggleFold.textContent = foldOpenPercent < 50 ? 'Unfold Origami' : 'Fold Closed';
       return;
     }
 
@@ -247,14 +269,19 @@
     if (state.foldStyle === 'gate-fold') {
       const doorAngle = closed * 176;
       rig.style.transform = `rotateX(${subtleTiltX.toFixed(1)}deg)`;
-      leftWing.style.transform = `rotateY(${doorAngle.toFixed(1)}deg)`;
-      rightWing.style.transform = `rotateY(${(-doorAngle).toFixed(1)}deg)`;
+      leftWing.style.transform = `translateZ(2px) rotateY(${doorAngle.toFixed(1)}deg)`;
+      rightWing.style.transform = `translateZ(2px) rotateY(${(-doorAngle).toFixed(1)}deg)`;
     } else if (state.foldStyle === 'tri-fold') {
-      const leftAngle = closed * 176;
-      const rightAngle = closed * 172;
+      // Phased C-Fold: Left cover opens first (0 -> 55%), Right code flap opens second (45 -> 100%)
+      const leftOpen = Math.max(0, Math.min(1, t / 0.55));
+      const rightOpen = Math.max(0, Math.min(1, (t - 0.45) / 0.55));
+      const leftAngle = (1 - leftOpen) * 178;
+      const rightAngle = (1 - rightOpen) * -176;
+      const leftZ = (1 - leftOpen) * 4;
+      const rightZ = (1 - rightOpen) * 2;
       rig.style.transform = `rotateX(${subtleTiltX.toFixed(1)}deg)`;
-      leftWing.style.transform = `rotateY(${leftAngle.toFixed(1)}deg)`;
-      rightWing.style.transform = `rotateY(${(-rightAngle).toFixed(1)}deg)`;
+      leftWing.style.transform = `translateZ(${leftZ.toFixed(1)}px) rotateY(${leftAngle.toFixed(1)}deg)`;
+      rightWing.style.transform = `translateZ(${rightZ.toFixed(1)}px) rotateY(${rightAngle.toFixed(1)}deg)`;
     } else {
       // z-fold
       const wingAngle = closed * 176;
@@ -332,6 +359,13 @@
     const geom = getSheetGeometry(state.paperSize, state.foldStyle);
     const pageKeyword = geom.paperSize === 'letter' ? 'letter' : 'A4';
     els.dynamicPageStyle.textContent = `@page { size: ${pageKeyword} landscape; margin: 0; }`;
+  }
+
+  function syncInkQuickSwitch() {
+    if (!els.inkQuickSwitch) return;
+    els.inkQuickSwitch.querySelectorAll('.ink-pill').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.inkMode === state.printMode);
+    });
   }
 
   function updateContrastBanner() {
@@ -476,6 +510,16 @@
 
     els.selectPrintMode.addEventListener('change', (e) => {
       state.printMode = e.target.value;
+      syncInkQuickSwitch();
+      renderAll();
+    });
+
+    els.inkQuickSwitch.addEventListener('click', (e) => {
+      const btn = e.target.closest('.ink-pill');
+      if (!btn) return;
+      state.printMode = btn.dataset.inkMode;
+      els.selectPrintMode.value = state.printMode;
+      syncInkQuickSwitch();
       renderAll();
     });
 
